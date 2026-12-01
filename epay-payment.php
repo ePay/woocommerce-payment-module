@@ -3,7 +3,7 @@
  * Plugin Name: ePay Payment Solutions
  * Plugin URI: https://docs.epay.dk/payment-modules/woocommerce/installation
  * Description: ePay Payment gateway for WooCommerce
- * Version: 6.0.23
+ * Version: 6.0.25
  * Author: ePay Payment Solutions
  * Author URI: https://www.epay.dk
  * License:           GPL v2 or later
@@ -19,7 +19,7 @@ use Automattic\WooCommerce\Utilities\FeaturesUtil;
 
 define( 'EPAYCLASSIC_PATH_FILE',  __FILE__ );
 define( 'EPAYCLASSIC_PATH', dirname( __FILE__ ) );
-define( 'EPAYCLASSIC_VERSION', '6.0.23' );
+define( 'EPAYCLASSIC_VERSION', '6.0.25' );
 
 add_action( 'plugins_loaded', 'init_epay_payment', 0 );
 
@@ -1294,11 +1294,7 @@ function init_epay_payment() {
 				return true;
 			} else {
 				$message = sprintf( __( 'Capture action failed for order %s', 'epay-payment' ), $order_id );
-				if ( $capture_response->epayresponse != '-1' ) {
-					$message .= ' - ' . $webservice->get_epay_error( $merchant_number, $capture_response->epayresponse );
-				} elseif ( $capture_response->pbsResponse != '-1' ) {
-					$message .= ' - ' . $webservice->get_pbs_error( $merchant_number, $capture_response->pbsResponse );
-				}
+				$message = $this->append_remote_payment_error( $message, $webservice, $merchant_number, $capture_response );
 				// $this->_boclassic_log->add( $message );
 
 				return new WP_Error( 'epay_payment_error', $message );
@@ -1343,11 +1339,7 @@ function init_epay_payment() {
 				return true;
 			} else {
 				$message = sprintf( __( 'Refund action failed for order %s', 'epay-payment' ), $order_id );
-				if ( $refund_response->epayresponse != '-1' ) {
-					$message .= ' - ' . $webservice->get_epay_error( $merchant_number, $refund_response->epayresponse );
-				} elseif ( $refund_response->pbsResponse != '-1' ) {
-					$message .= ' - ' . $webservice->get_pbs_error( $merchant_number, $refund_response->pbsResponse );
-				}
+				$message = $this->append_remote_payment_error( $message, $webservice, $merchant_number, $refund_response );
 				$this->_boclassic_log->add( $message );
 
 				return new WP_Error( 'epay_payment_error', $message );
@@ -1381,14 +1373,47 @@ function init_epay_payment() {
                 return true;
             } else {
                 $message = sprintf( __( 'Delete action failed for order %s', 'epay-payment' ), $order_id );
-                if ( $delete_response->epayresponse != '-1' ) {
-                    $message .= ' - ' . $webservice->get_epay_error( $merchant_number, $delete_response->epayresponse );
-                }
+                $message = $this->append_remote_payment_error( $message, $webservice, $merchant_number, $delete_response );
                 $this->_boclassic_log->add( $message );
 
                 return new WP_Error( 'epay_payment_error', $message );
-            }        
+            }
         }
+
+		/**
+		 * Add a readable remote error only when the SOAP response contains a valid code.
+		 *
+		 * @param string             $message
+		 * @param Epay_Payment_Soap  $webservice
+		 * @param mixed              $merchant_number
+		 * @param object             $response
+		 * @return string
+		 */
+		protected function append_remote_payment_error( $message, $webservice, $merchant_number, $response ) {
+			$epay_response = isset( $response->epayresponse ) ? $response->epayresponse : null;
+			$pbs_response  = isset( $response->pbsResponse ) ? $response->pbsResponse : null;
+
+			if ( $this->is_valid_remote_response_code( $epay_response ) && -1 !== (int) $epay_response ) {
+				return $message . ' - ' . $webservice->get_epay_error( $merchant_number, $epay_response );
+			}
+
+			if ( $this->is_valid_remote_response_code( $pbs_response ) && -1 !== (int) $pbs_response ) {
+				return $message . ' - ' . $webservice->get_pbs_error( $merchant_number, $pbs_response );
+			}
+
+			return $message;
+		}
+
+		/**
+		 * Determine whether a remote response code can be sent to the SOAP API.
+		 *
+		 * @param mixed $response_code
+		 * @return bool
+		 */
+		protected function is_valid_remote_response_code( $response_code ) {
+			return is_int( $response_code )
+				|| ( is_string( $response_code ) && 1 === preg_match( '/^-?\d+$/', $response_code ) );
+		}
 
 		/**
 		 * Add subscripts payment meta, to allow for subscripts import to map tokens, and for admins to manually set a subscription token

@@ -3,7 +3,7 @@ Contributors: ePay Payment Solutions
 Tags: payment, gateway, subscription, subscriptions, psp
 Requires at least: 4.0.0
 Tested up to: 6.7.1
-Stable tag: 6.0.23
+Stable tag: 6.0.25
 License:           GPL v2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 3.2
@@ -51,6 +51,12 @@ With ePay Payment for WooCommerce, you are able to integrate the ePay payment wi
 
 
 == Changelog ==
+
+= 6.0.25
+* Avoid a secondary SOAP error lookup when a failed remote payment response does not contain a valid error code.
+
+= 6.0.24
+* Splitpayment
 
 = 6.0.23
 * Creditcard icons CSS front
