@@ -28,7 +28,8 @@ class epay_payment_api {
             "notificationUrl" => $params->callbackurl,
             "successUrl" => $params->accepturl,
             "failureUrl" => $params->cancelurl,
-            "attributes" => array("wcorderid" => $params->orderid)
+            "attributes" => array("wcorderid" => $params->orderid),
+            "splitpayment" => "1"
         );
 
         if(isset($params->minimumuserage) && $params->minimumuserage > 0)
